@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import {ArrowRight} from 'lucide-react';
 import type {Book} from '@/lib/books-data';
@@ -33,28 +34,39 @@ export function CategoryDirectory({books}: CategoryDirectoryProps) {
             <Link
               key={category.slug}
               href={`/categories/${category.slug}`}
-              className="group flex min-h-52 flex-col justify-between border border-stone-200 bg-white p-6 transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+              className="group flex min-h-full flex-col overflow-hidden border border-stone-200 bg-white transition-colors hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
             >
-              <div>
-                <div className="flex items-start justify-between gap-4">
-                  <h2 className="font-serif-display text-2xl font-semibold text-stone-900">
-                    {category.name}
-                  </h2>
-                  <span className="shrink-0 rounded-full border border-stone-200 px-2.5 py-1 font-mono-tabular text-[11px] text-stone-600">
-                    {count} {count === 1 ? 'volume' : 'volumes'}
-                  </span>
-                </div>
-                <p className="mt-3 max-w-sm text-sm leading-relaxed text-stone-600">
-                  {category.description}
-                </p>
-              </div>
-              <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-stone-800">
-                Explore subject
-                <ArrowRight
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform group-hover:translate-x-1"
+              <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-stone-200 bg-stone-100">
+                <Image
+                  src={category.coverImage}
+                  alt=""
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
-              </span>
+              </div>
+              <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                <div>
+                  <div className="flex items-start justify-between gap-4">
+                    <h2 className="font-serif-display text-2xl font-semibold text-stone-900">
+                      {category.name}
+                    </h2>
+                    <span className="shrink-0 rounded-full border border-stone-200 px-2.5 py-1 font-mono-tabular text-[11px] text-stone-600">
+                      {count} {count === 1 ? 'volume' : 'volumes'}
+                    </span>
+                  </div>
+                  <p className="mt-3 max-w-sm text-sm leading-relaxed text-stone-600">
+                    {category.description}
+                  </p>
+                </div>
+                <span className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-stone-800">
+                  Explore subject
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                  />
+                </span>
+              </div>
             </Link>
           );
         })}
