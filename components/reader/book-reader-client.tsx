@@ -16,22 +16,13 @@ import {
   AlertTriangle,
   RotateCcw,
 } from 'lucide-react';
-import {
-  getBookBySlug,
-  getCurrentUser,
-  isBookBookmarked,
-  toggleUserBookmark,
-  getBookProgress,
-  saveUserReadingProgress,
-  loadPdfBytes,
-  type Book,
-  type UserProfile,
-} from '@/lib/books-data';
+import {saveUserReadingProgress, toggleUserBookmark} from '@/app/actions/library';
+import type {Book, UserProfile} from '@/lib/books-data';
 import {Book3DStage} from '@/components/three/book-3d-stage';
 import {Spread2DReader} from '@/components/reader/spread-2d-reader';
 import {playPageTurnSound} from '@/lib/audio/page-turn-sound';
 import {
-  loadPdfDocumentFromBytes,
+  loadPdfDocumentFromUrl,
   renderPdfPageToCanvas,
 } from '@/lib/pdf/pdf-loader';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
@@ -40,17 +31,31 @@ type ReaderViewMode = '3d' | '2d' | 'embed';
 
 interface BookReaderClientProps {
   slug: string;
+  book: Book | null;
+  user: UserProfile | null;
+  bookmarked: boolean;
+  currentPage: number;
 }
 
-export function BookReaderClient({slug}: BookReaderClientProps) {
-  const [book, setBook] = useState<Book | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+export function BookReaderClient({
+  slug,
+  book,
+  user,
+  bookmarked: initialBookmarked,
+  currentPage: initialCurrentPage,
+}: BookReaderClientProps) {
   const [pdfError, setPdfError] = useState<string | null>(null);
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [bookmarked, setBookmarked] = useState(false);
+  const [bookmarked, setBookmarked] = useState(initialBookmarked);
+  const [pdfReady, setPdfReady] = useState(!book?.pdf_storage_key);
+  const [pdfRetryToken, setPdfRetryToken] = useState(0);
 
-  const [viewMode, setViewMode] = useState<ReaderViewMode>('3d');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [viewMode, setViewMode] = useState<ReaderViewMode>(book?.embed_url ? 'embed' : '3d');
+  const [webglFallback, setWebglFallback] = useState(false);
+  const handleWebGLUnavailable = useCallback(() => {
+    setWebglFallback(true);
+    setViewMode('2d');
+  }, []);
+  const [currentPage, setCurrentPage] = useState(initialCurrentPage);
   // True when user is on a mobile/tablet screen currently held in portrait (height > width),
   // so we automatically rotate the reader into full-screen landscape mode.
   const [isMobilePortrait, setIsMobilePortrait] = useState(false);
@@ -92,67 +97,37 @@ export function BookReaderClient({slug}: BookReaderClientProps) {
       document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
 
-  const loadBookAndPdf = useCallback(async () => {
-    setIsLoading(true);
-    setPdfError(null);
-
-    const found = getBookBySlug(slug);
-    const currentUser = getCurrentUser();
-    setUser(currentUser);
-
-    if (!found) {
-      setBook(null);
-      setIsLoading(false);
-      return;
-    }
-
-    setBook(found);
-    if (found.embed_url) {
-      setViewMode('embed');
-    }
-
-    if (currentUser) {
-      setBookmarked(isBookBookmarked(currentUser.id, found.id));
-      const savedProg = getBookProgress(currentUser.id, found.id);
-      if (savedProg && savedProg.current_page >= 1) {
-        setCurrentPage(Math.min(found.page_count, savedProg.current_page));
-      }
-    }
-
-    if (found.pdf_storage_key) {
-      try {
-        const bytes = await loadPdfBytes(found.pdf_storage_key);
-        if (!bytes) {
-          setPdfError(
-            'Uploaded PDF bytes were not found in browser storage. Showing archival spread fallback.'
-          );
-        } else {
-          const pdfDoc = await loadPdfDocumentFromBytes(bytes);
-          pdfDocRef.current = pdfDoc;
-        }
-      } catch {
-        setPdfError(
-          'Could not render the uploaded PDF file (corrupted or unsupported PDF header).'
-        );
-      }
-    }
-
-    setIsLoading(false);
-  }, [slug]);
-
   useEffect(() => {
-    loadBookAndPdf();
+    if (!book?.pdf_storage_key) return;
+
+    let cancelled = false;
+    loadPdfDocumentFromUrl(`/api/books/${encodeURIComponent(slug)}/pdf`)
+      .then((pdfDoc) => {
+        if (cancelled) {
+          pdfDoc.cleanup();
+          return;
+        }
+        pdfDocRef.current = pdfDoc;
+        setPdfReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPdfError('Could not load the uploaded PDF. Showing archival spread fallback.');
+        }
+      });
+
     return () => {
+      cancelled = true;
       if (pdfDocRef.current) {
         pdfDocRef.current.cleanup();
         pdfDocRef.current = null;
       }
     };
-  }, [loadBookAndPdf]);
+  }, [book?.pdf_storage_key, slug, pdfRetryToken]);
 
   useEffect(() => {
     const pdfDoc = pdfDocRef.current;
-    if (!pdfDoc || !book) return;
+    if (!pdfReady || !pdfDoc || !book) return;
 
     let cancelled = false;
     const pagesToRender = [
@@ -191,7 +166,7 @@ export function BookReaderClient({slug}: BookReaderClientProps) {
     return () => {
       cancelled = true;
     };
-  }, [currentPage, book, pdfPageCanvases]);
+  }, [currentPage, book, pdfPageCanvases, pdfReady]);
 
   const stepIncrement = 2;
 
@@ -209,29 +184,24 @@ export function BookReaderClient({slug}: BookReaderClientProps) {
         isTurningRef.current = false;
       }, 170);
 
-      setCurrentPage((prev) => {
-        const next =
-          direction === 'next'
-            ? Math.min(maxSpreadStartPage, prev + stepIncrement)
-            : Math.max(1, prev - stepIncrement);
+      const next =
+        direction === 'next'
+          ? Math.min(maxSpreadStartPage, currentPage + stepIncrement)
+          : Math.max(1, currentPage - stepIncrement);
+      if (next === currentPage) return;
 
-        if (next !== prev) {
-          playPageTurnSound(soundEnabled);
-          const activeUser = getCurrentUser();
-          if (activeUser) {
-            saveUserReadingProgress(
-              activeUser.id,
-              book.id,
-              book.slug,
-              next,
-              book.page_count
-            );
-          }
-        }
-        return next;
-      });
+      setCurrentPage(next);
+      playPageTurnSound(soundEnabled);
+      if (user) {
+        void saveUserReadingProgress({
+          bookId: book.id,
+          bookSlug: book.slug,
+          currentPage: next,
+          totalPages: book.page_count,
+        }).catch(() => undefined);
+      }
     },
-    [book, maxSpreadStartPage, stepIncrement, soundEnabled]
+    [book, currentPage, maxSpreadStartPage, stepIncrement, soundEnabled, user]
   );
 
   useEffect(() => {
@@ -282,30 +252,18 @@ export function BookReaderClient({slug}: BookReaderClientProps) {
     }
   };
 
-  const handleBookmarkClick = () => {
+  const handleBookmarkClick = async () => {
     if (!book) return;
-    const activeUser = getCurrentUser();
-    if (!activeUser) {
+    if (!user) {
       window.location.href = '/account';
       return;
     }
-    const nowSaved = toggleUserBookmark(activeUser.id, book.id);
-    setBookmarked(nowSaved);
+    try {
+      setBookmarked(await toggleUserBookmark(book.id));
+    } catch {
+      setBookmarked(false);
+    }
   };
-
-  if (isLoading) {
-    return (
-      <div className="fixed inset-0 bg-[#161412] text-stone-200 flex flex-col items-center justify-center p-6">
-        <div className="w-10 h-10 rounded-full border-2 border-stone-600 border-t-amber-400 animate-spin" />
-        <p className="mt-4 font-serif-display text-xl text-white">
-          Opening 3DBook Reading Room...
-        </p>
-        <p className="mt-1 text-xs font-mono-tabular text-stone-400">
-          Initializing page-flip engine & document metadata
-        </p>
-      </div>
-    );
-  }
 
   if (!book || (book.visibility !== 'published' && !user)) {
     return (
@@ -382,12 +340,25 @@ export function BookReaderClient({slug}: BookReaderClientProps) {
           <span>{pdfError}</span>
           <button
             type="button"
-            onClick={loadBookAndPdf}
+            onClick={() => {
+              setPdfReady(false);
+              setPdfError(null);
+              setPdfRetryToken((value) => value + 1);
+            }}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-800/80 hover:bg-amber-700 text-white cursor-pointer whitespace-nowrap"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Retry</span>
           </button>
+        </div>
+      )}
+
+      {webglFallback && (
+        <div
+          role="status"
+          className="absolute top-3 right-3 z-20 rounded-xl border border-white/15 bg-[#1C1917]/95 px-3 py-2 text-xs text-stone-200 shadow-lg"
+        >
+          3D unavailable. Using 2D reader.
         </div>
       )}
 
@@ -402,6 +373,7 @@ export function BookReaderClient({slug}: BookReaderClientProps) {
             studioFinish="linen"
             explodedFactor={0}
             onPageTurnRequest={handleTurnPage}
+            onWebGLUnavailable={handleWebGLUnavailable}
             className="w-full h-full"
           />
         )}
@@ -497,13 +469,12 @@ export function BookReaderClient({slug}: BookReaderClientProps) {
                     const target = parseInt(e.target.value, 10);
                     setCurrentPage(target);
                     if (user) {
-                      saveUserReadingProgress(
-                        user.id,
-                        book.id,
-                        book.slug,
-                        target,
-                        book.page_count
-                      );
+                      void saveUserReadingProgress({
+                        bookId: book.id,
+                        bookSlug: book.slug,
+                        currentPage: target,
+                        totalPages: book.page_count,
+                      }).catch(() => undefined);
                     }
                   }}
                   aria-label="Reading progress page slider"
