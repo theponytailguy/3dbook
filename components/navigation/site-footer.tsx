@@ -2,6 +2,7 @@
 
 import React, {useEffect, useRef, useState} from 'react';
 import Link from 'next/link';
+import {joinWaitlist} from '@/app/actions/waitlist';
 import {
   X,
   CheckCircle2,
@@ -17,8 +18,6 @@ type LegalTab = 'privacy' | 'terms' | 'copyright' | null;
 interface SiteFooterProps {
   onOpenRequestModal?: () => void;
 }
-
-const WAITLIST_STORAGE_KEY = '3dbook_waitlist_v1';
 
 /**
  * High-DPI Canvas rendering the editorial open 3D book illustration
@@ -218,35 +217,28 @@ export function SiteFooter({onOpenRequestModal}: SiteFooterProps) {
   const [activeLegalModal, setActiveLegalModal] = useState<LegalTab>(null);
   const [waitlistEmail, setWaitlistEmail] = useState('');
   const [waitlistSubmitted, setWaitlistSubmitted] = useState(false);
+  const [waitlistPending, setWaitlistPending] = useState(false);
   const [waitlistError, setWaitlistError] = useState<string | null>(null);
 
-  const handleWaitlistSubmit = (e: React.FormEvent) => {
+  const handleWaitlistSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setWaitlistError(null);
-    const cleanEmail = waitlistEmail.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes('@')) {
-      setWaitlistError('Please enter a valid email address.');
-      return;
-    }
+    setWaitlistPending(true);
 
     try {
-      if (typeof window !== 'undefined') {
-        const raw = window.localStorage.getItem(WAITLIST_STORAGE_KEY);
-        const list: string[] = raw ? JSON.parse(raw) : [];
-        if (!list.includes(cleanEmail)) {
-          list.push(cleanEmail);
-          window.localStorage.setItem(
-            WAITLIST_STORAGE_KEY,
-            JSON.stringify(list)
-          );
-        }
+      const result = await joinWaitlist(waitlistEmail);
+      if (!result.ok) {
+        setWaitlistError(result.message);
+        return;
       }
-    } catch {
-      // Ignore storage errors
-    }
 
-    setWaitlistSubmitted(true);
-    setWaitlistEmail('');
+      setWaitlistSubmitted(true);
+      setWaitlistEmail('');
+    } catch {
+      setWaitlistError('We could not add you right now. Please try again.');
+    } finally {
+      setWaitlistPending(false);
+    }
   };
 
   const handleBackToTop = () => {
@@ -281,7 +273,7 @@ export function SiteFooter({onOpenRequestModal}: SiteFooterProps) {
 
             <div className="pt-1 max-w-md">
               {waitlistSubmitted ? (
-                <div className="flex items-center gap-2.5 rounded-full bg-white border border-[#E5DEC9] px-5 py-3.5 text-xs sm:text-sm text-emerald-900 shadow-sm">
+                <div aria-live="polite" className="flex items-center gap-2.5 rounded-full bg-white border border-[#E5DEC9] px-5 py-3.5 text-xs sm:text-sm text-emerald-900 shadow-sm">
                   <CheckCircle2
                     size={18}
                     className="w-4 h-4 text-emerald-700 shrink-0"
@@ -292,11 +284,12 @@ export function SiteFooter({onOpenRequestModal}: SiteFooterProps) {
                   </span>
                 </div>
               ) : (
-                <form onSubmit={handleWaitlistSubmit} className="space-y-2.5">
+                <form onSubmit={handleWaitlistSubmit} className="space-y-2.5" aria-busy={waitlistPending}>
                   <div className="flex items-center p-1.5 rounded-full bg-white border border-[#E5DEC9] shadow-[0_8px_28px_rgba(154,107,38,0.08)] ring-4 ring-[#EBE5D5]/70">
                     <input
                       type="email"
                       required
+                      disabled={waitlistPending}
                       value={waitlistEmail}
                       onChange={(e) => setWaitlistEmail(e.target.value)}
                       placeholder="Enter your email..."
@@ -305,14 +298,15 @@ export function SiteFooter({onOpenRequestModal}: SiteFooterProps) {
                     />
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#171412] hover:bg-stone-800 text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      disabled={waitlistPending}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#171412] hover:bg-stone-800 text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-wait disabled:opacity-60"
                     >
-                      <span>Join Waitlist</span>
+                      <span>{waitlistPending ? 'Joining…' : 'Join Waitlist'}</span>
                       <ArrowRight size={13} className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   {waitlistError ? (
-                    <p className="pl-4 text-xs text-red-700">{waitlistError}</p>
+                    <p role="alert" className="pl-4 text-xs text-red-700">{waitlistError}</p>
                   ) : (
                     <p className="pl-4 text-[11px] text-[#78716C]">
                       One email per drop. No spam, unsubscribe anytime.

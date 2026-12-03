@@ -3,12 +3,8 @@
 import React, {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {X, Upload, Link2, CheckCircle2, AlertCircle} from 'lucide-react';
-import {
-  saveBookToCatalogue,
-  storePdfBytes,
-  type Book,
-  type RightsStatus,
-} from '@/lib/books-data';
+import {saveBookToCatalogue} from '@/app/actions/library';
+import type {Book, RightsStatus} from '@/lib/books-data';
 import {loadPdfDocumentFromBytes} from '@/lib/pdf/pdf-loader';
 
 interface EmbedUploadModalProps {
@@ -61,7 +57,7 @@ export function EmbedUploadModal({
       return;
     }
     if (file.size > 45 * 1024 * 1024) {
-      setErrorMsg('PDF file size exceeds the 45 MB browser storage limit.');
+      setErrorMsg('PDF file size exceeds the 45 MB upload limit.');
       return;
     }
 
@@ -119,9 +115,18 @@ export function EmbedUploadModal({
 
       let pdfStorageKey: string | undefined;
       if (mode === 'pdf' && selectedFile) {
-        pdfStorageKey = `pdf_${slug}`;
-        const bytes = await selectedFile.arrayBuffer();
-        await storePdfBytes(pdfStorageKey, bytes);
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        const response = await fetch('/api/books/upload', {
+          method: 'POST',
+          body: formData,
+        });
+        if (!response.ok) {
+          const result = (await response.json()) as {error?: string};
+          throw new Error(result.error || 'PDF upload failed.');
+        }
+        const result = (await response.json()) as {pathname: string};
+        pdfStorageKey = result.pathname;
       }
 
       const pageCount = mode === 'pdf' ? Math.max(2, detectedPages) : 8;
@@ -172,7 +177,7 @@ export function EmbedUploadModal({
         pages: generatedPages,
       };
 
-      saveBookToCatalogue(newBook);
+      await saveBookToCatalogue(newBook);
       onBookSaved?.(newBook);
       onClose();
       router.push(`/read/${newBook.slug}`);

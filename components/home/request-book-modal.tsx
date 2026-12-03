@@ -1,10 +1,13 @@
 'use client';
 
 import React, {useState} from 'react';
+import Link from 'next/link';
 import {X, BookPlus, CheckCircle2, AlertCircle} from 'lucide-react';
-import {saveBookRequest, getCurrentUser} from '@/lib/books-data';
+import {createBookRequest} from '@/app/actions/library';
+import type {UserProfile} from '@/lib/books-data';
 
 interface RequestBookModalProps {
+  user: UserProfile | null;
   isOpen: boolean;
   onClose: () => void;
   onRequestSubmitted?: () => void;
@@ -23,21 +26,17 @@ const REQUEST_CATEGORIES = [
 ] as const;
 
 export function RequestBookModal({
+  user,
   isOpen,
   onClose,
   onRequestSubmitted,
 }: RequestBookModalProps) {
-  const currentUser = typeof window !== 'undefined' ? getCurrentUser() : null;
 
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [category, setCategory] = useState<string>('Architecture');
-  const [requesterName, setRequesterName] = useState(
-    currentUser?.display_name || ''
-  );
-  const [requesterEmail, setRequesterEmail] = useState(
-    currentUser?.email || ''
-  );
+  const [requesterName, setRequesterName] = useState(user?.display_name || '');
+  const [requesterEmail, setRequesterEmail] = useState(user?.email || '');
   const [referenceUrl, setReferenceUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -60,9 +59,14 @@ export function RequestBookModal({
     onClose();
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
+
+    if (!user) {
+      setError('Sign in to submit a book request.');
+      return;
+    }
 
     if (!title.trim()) {
       setError('Please enter the book title you would like to request.');
@@ -77,18 +81,21 @@ export function RequestBookModal({
       return;
     }
 
-    saveBookRequest({
-      title: title.trim(),
-      author: author.trim(),
-      category,
-      requester_name: requesterName.trim() || 'Reader',
-      requester_email: requesterEmail.trim(),
-      reference_url: referenceUrl.trim() || undefined,
-      notes: notes.trim() || undefined,
-    });
-
-    setSubmittedTitle(title.trim());
-    onRequestSubmitted?.();
+    try {
+      await createBookRequest({
+        title: title.trim(),
+        author: author.trim(),
+        category,
+        requesterName: requesterName.trim(),
+        requesterEmail: requesterEmail.trim(),
+        referenceUrl: referenceUrl.trim() || undefined,
+        notes: notes.trim() || undefined,
+      });
+      setSubmittedTitle(title.trim());
+      onRequestSubmitted?.();
+    } catch {
+      setError('We could not submit your request. Please try again.');
+    }
   };
 
   return (
@@ -161,6 +168,14 @@ export function RequestBookModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            {!user && (
+              <p className="text-sm text-stone-600">
+                <Link href="/account" className="font-medium text-[#1E3A8A] underline underline-offset-2">
+                  Sign in
+                </Link>{' '}
+                to submit this request.
+              </p>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-stone-700 mb-1">

@@ -1,5 +1,5 @@
-import React from 'react';
 import {BookReaderClient} from '@/components/reader/book-reader-client';
+import {getReaderData} from '@/lib/library-data';
 
 export default async function BookReadingPage({
   params,
@@ -7,5 +7,6 @@ export default async function BookReadingPage({
   params: Promise<{slug: string}>;
 }) {
   const {slug} = await params;
-  return <BookReaderClient slug={slug} />;
+  const data = await getReaderData(slug);
+  return <BookReaderClient key={slug} {...data} slug={slug} />;
 }

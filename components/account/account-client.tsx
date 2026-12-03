@@ -1,7 +1,8 @@
 'use client';
 
-import React, {useEffect, useState, useCallback} from 'react';
+import React, {useState} from 'react';
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
 import {
   BookOpen,
   Bookmark,
@@ -14,24 +15,20 @@ import {
   EyeOff,
   ExternalLink,
 } from 'lucide-react';
+import {authClient} from '@/lib/auth-client';
 import {
-  getAllBooks,
-  getCurrentUser,
-  authenticateUser,
-  signOutCurrentUser,
-  deleteCurrentUserAccount,
-  getUserBookmarks,
-  toggleUserBookmark,
-  getUserReadingProgress,
-  saveBookToCatalogue,
   deleteBookFromCatalogue,
-  getBookRequests,
   deleteBookRequest,
-  type Book,
-  type UserProfile,
-  type ReadingProgress,
-  type BookmarkRecord,
-  type BookRequest,
+  deleteCurrentUserAccount,
+  toggleUserBookmark,
+  updateBookVisibility,
+} from '@/app/actions/library';
+import type {
+  Book,
+  UserProfile,
+  ReadingProgress,
+  BookmarkRecord,
+  BookRequest,
 } from '@/lib/books-data';
 import {SiteHeader} from '@/components/navigation/site-header';
 import {SiteFooter} from '@/components/navigation/site-footer';
@@ -42,101 +39,81 @@ import {RequestBookModal} from '@/components/home/request-book-modal';
 type AuthMode = 'signin' | 'signup' | 'reset';
 type AccountTab = 'library' | 'bookmarks' | 'requests' | 'publish';
 
-export function AccountClient() {
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [books, setBooks] = useState<Book[]>([]);
-  const [bookmarks, setBookmarks] = useState<BookmarkRecord[]>([]);
-  const [progressList, setProgressList] = useState<ReadingProgress[]>([]);
-  const [bookRequests, setBookRequests] = useState<BookRequest[]>([]);
+interface AccountClientProps {
+  user: UserProfile | null;
+  books: Book[];
+  bookmarks: BookmarkRecord[];
+  progressList: ReadingProgress[];
+  bookRequests: BookRequest[];
+}
 
+export function AccountClient({
+  user,
+  books,
+  bookmarks,
+  progressList,
+  bookRequests,
+}: AccountClientProps) {
+  const router = useRouter();
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authPending, setAuthPending] = useState(false);
   const [resetSuccessMsg, setResetSuccessMsg] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<AccountTab>('library');
   const [isEmbedModalOpen, setIsEmbedModalOpen] = useState(false);
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
+  const refreshAccountData = () => router.refresh();
 
-  const syncAccountData = useCallback(() => {
-    const allBooks = getAllBooks();
-    setBooks(allBooks);
-    setBookRequests(getBookRequests());
-    const curUser = getCurrentUser();
-    setUser(curUser);
-    if (curUser) {
-      setBookmarks(getUserBookmarks(curUser.id));
-      setProgressList(getUserReadingProgress(curUser.id));
-    } else {
-      setBookmarks([]);
-      setProgressList([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    syncAccountData();
-    window.addEventListener('3dbook-auth-updated', syncAccountData);
-    window.addEventListener('3dbook-catalogue-updated', syncAccountData);
-    window.addEventListener('3dbook-bookmarks-updated', syncAccountData);
-    window.addEventListener('3dbook-progress-updated', syncAccountData);
-    window.addEventListener('3dbook-requests-updated', syncAccountData);
-    return () => {
-      window.removeEventListener('3dbook-auth-updated', syncAccountData);
-      window.removeEventListener('3dbook-catalogue-updated', syncAccountData);
-      window.removeEventListener('3dbook-bookmarks-updated', syncAccountData);
-      window.removeEventListener('3dbook-progress-updated', syncAccountData);
-      window.removeEventListener('3dbook-requests-updated', syncAccountData);
-    };
-  }, [syncAccountData]);
-
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setAuthError(null);
     setResetSuccessMsg(null);
 
     if (authMode === 'reset') {
-      if (!email.trim() || !email.includes('@')) {
-        setAuthError('Please enter a valid email address.');
+      setAuthError('Password recovery is not configured yet. Please contact the site administrator.');
+      return;
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const name = displayName.trim() || cleanEmail.split('@')[0];
+    setAuthPending(true);
+    try {
+      const result = authMode === 'signup'
+        ? await authClient.signUp.email({email: cleanEmail, password, name})
+        : await authClient.signIn.email({email: cleanEmail, password});
+
+      if (result.error) {
+        setAuthError('We could not complete sign-in with those details. Check your email and password and try again.');
         return;
       }
-      setResetSuccessMsg(
-        'If an account is associated with that email address, password reset instructions have been dispatched.'
-      );
-      return;
-    }
 
-    const res = authenticateUser(email, password, authMode, displayName);
-    if (res.error) {
-      setAuthError(res.error);
-      return;
+      setEmail('');
+      setPassword('');
+      setDisplayName('');
+      router.refresh();
+    } catch {
+      setAuthError('Authentication is temporarily unavailable. Please try again.');
+    } finally {
+      setAuthPending(false);
     }
-    setEmail('');
-    setPassword('');
-    setDisplayName('');
-    syncAccountData();
   };
 
-  const handleToggleVisibility = (targetBook: Book) => {
-    const nextVis =
-      targetBook.visibility === 'published' ? 'draft' : 'published';
-    const updated: Book = {
-      ...targetBook,
-      visibility: nextVis,
-      published_at:
-        nextVis === 'published' ? new Date().toISOString() : null,
-    };
-    saveBookToCatalogue(updated);
-    syncAccountData();
+  const handleToggleVisibility = async (targetBook: Book) => {
+    const nextVis = targetBook.visibility === 'published' ? 'draft' : 'published';
+    await updateBookVisibility(targetBook.id, nextVis);
+    router.refresh();
   };
 
   const bookMap = new Map(books.map((b) => [b.id, b]));
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#1C1917]">
-      <SiteHeader onOpenRequestModal={() => setIsRequestModalOpen(true)} />
+      <SiteHeader user={user} onOpenRequestModal={() => setIsRequestModalOpen(true)} />
 
       <main className="flex-1 py-12 lg:py-16">
         <div className="mx-auto max-w-[1140px] px-6 lg:px-10">
@@ -150,11 +127,10 @@ export function AccountClient() {
                 {authMode === 'signup' && 'Create your 3DBook account'}
                 {authMode === 'reset' && 'Reset your password'}
               </h1>
-              <p className="mt-2 text-xs text-stone-600 leading-relaxed">
-                Save your reading progress across monographs, bookmark books,
-                and access the administrator PDF & 3D flipbook publishing
-                pipeline.
-              </p>
+                  <p className="mt-2 text-xs text-stone-600 leading-relaxed">
+                    Save your reading progress and bookmarks. Publishing tools
+                    are available only to approved administrators.
+                  </p>
 
               <div className="mt-6 grid grid-cols-3 gap-1 p-1 bg-stone-100 rounded-lg">
                 <button
@@ -237,12 +213,12 @@ export function AccountClient() {
                 {authMode !== 'reset' && (
                   <div>
                     <label className="block text-xs font-medium text-stone-700 mb-1">
-                      Password (min. 6 characters) *
+                      Password (min. 8 characters) *
                     </label>
                     <input
                       type="password"
                       required
-                      minLength={6}
+                      minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
@@ -267,18 +243,23 @@ export function AccountClient() {
 
                 <button
                   type="submit"
-                  className="w-full py-2.5 px-4 text-xs font-medium text-white bg-[#1C1917] rounded-lg hover:bg-stone-800 transition-colors cursor-pointer"
+                  disabled={authPending}
+                  className="w-full py-2.5 px-4 text-xs font-medium text-white bg-[#1C1917] rounded-lg hover:bg-stone-800 transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-60"
                 >
-                  {authMode === 'signin' && 'Sign In'}
-                  {authMode === 'signup' && 'Create Account'}
-                  {authMode === 'reset' && 'Send Reset Instructions'}
+                  {authPending
+                    ? 'Please wait…'
+                    : authMode === 'signin'
+                      ? 'Sign In'
+                      : authMode === 'signup'
+                        ? 'Create Account'
+                        : 'Show Recovery Help'}
                 </button>
               </form>
 
               <p className="mt-5 pt-4 border-t border-stone-100 text-[11px] text-stone-500 leading-relaxed">
-                Privacy notice: Only your email, display name, bookmarks, and
-                reading progress are stored. You can delete your account and
-                records at any time.
+                Your email, display name, bookmarks, reading progress, and book
+                requests are stored securely. You can delete your account and
+                personal records at any time.
               </p>
             </div>
           ) : (
@@ -302,20 +283,22 @@ export function AccountClient() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsEmbedModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-white bg-[#1C1917] rounded-lg hover:bg-stone-800 transition-colors cursor-pointer"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Upload PDF / Embed 3D Flipbook</span>
-                  </button>
+                  {user.role === 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => setIsEmbedModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-white bg-[#1C1917] rounded-lg hover:bg-stone-800 transition-colors cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload PDF / Embed 3D Flipbook</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
-                    onClick={() => {
-                      signOutCurrentUser();
-                      syncAccountData();
+                    onClick={async () => {
+                      await authClient.signOut();
+                      router.refresh();
                     }}
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-stone-700 bg-stone-100 border border-stone-300 rounded-lg hover:bg-stone-200 transition-colors cursor-pointer"
                   >
@@ -359,17 +342,19 @@ export function AccountClient() {
                 >
                   Book Requests ({bookRequests.length})
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('publish')}
-                  className={`px-4 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                    activeTab === 'publish'
+                {user.role === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('publish')}
+                    className={`px-4 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                      activeTab === 'publish'
                       ? 'bg-[#1C1917] text-white'
                       : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/60'
                   }`}
-                >
-                  Publishing & 3D Embeds ({books.length})
-                </button>
+                  >
+                    Publishing & 3D Embeds ({books.length})
+                  </button>
+                )}
               </div>
 
               {activeTab === 'library' && (
@@ -498,9 +483,9 @@ export function AccountClient() {
                               </Link>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  toggleUserBookmark(user.id, b.id);
-                                  syncAccountData();
+                                onClick={async () => {
+                                  await toggleUserBookmark(b.id);
+                                  router.refresh();
                                 }}
                                 aria-label={`Remove ${b.title} bookmark`}
                                 className="p-2 rounded-lg border border-stone-200 text-stone-500 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
@@ -582,9 +567,9 @@ export function AccountClient() {
                             </span>
                             <button
                               type="button"
-                              onClick={() => {
-                                deleteBookRequest(req.id);
-                                syncAccountData();
+                              onClick={async () => {
+                                await deleteBookRequest(req.id);
+                                router.refresh();
                               }}
                               aria-label={`Remove request for ${req.title}`}
                               className="p-1.5 rounded text-stone-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
@@ -599,7 +584,7 @@ export function AccountClient() {
                 </div>
               )}
 
-              {activeTab === 'publish' && (
+              {user.role === 'admin' && activeTab === 'publish' && (
                 <div className="space-y-6">
                   <div className="rounded-xl bg-[#F4F0E8] border border-stone-300 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
@@ -704,9 +689,9 @@ export function AccountClient() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    deleteBookFromCatalogue(b.id);
-                                    syncAccountData();
+                                  onClick={async () => {
+                                    await deleteBookFromCatalogue(b.id);
+                                    router.refresh();
                                   }}
                                   aria-label={`Remove ${b.title}`}
                                   className="inline-flex items-center p-1.5 rounded text-stone-400 hover:text-red-700 hover:bg-red-50 cursor-pointer"
@@ -729,8 +714,8 @@ export function AccountClient() {
                     Account Data & Deletion
                   </h3>
                   <p className="text-xs text-stone-500">
-                    Permanently delete your account profile, saved bookmarks,
-                    and reading progress from this browser.
+                    Permanently delete your account, saved bookmarks, reading
+                    progress, and book requests from our services.
                   </p>
                 </div>
                 {!confirmDeleteAccount ? (
@@ -745,10 +730,11 @@ export function AccountClient() {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        deleteCurrentUserAccount();
+                      onClick={async () => {
+                        await deleteCurrentUserAccount();
+                        await authClient.signOut();
                         setConfirmDeleteAccount(false);
-                        syncAccountData();
+                        router.refresh();
                       }}
                       className="px-3.5 py-2 text-xs font-medium text-white bg-red-700 rounded-lg hover:bg-red-800 cursor-pointer"
                     >
@@ -774,13 +760,14 @@ export function AccountClient() {
       <EmbedUploadModal
         isOpen={isEmbedModalOpen}
         onClose={() => setIsEmbedModalOpen(false)}
-        onBookSaved={syncAccountData}
+        onBookSaved={refreshAccountData}
       />
 
-      <RequestBookModal
-        isOpen={isRequestModalOpen}
+        <RequestBookModal
+          user={user}
+          isOpen={isRequestModalOpen}
         onClose={() => setIsRequestModalOpen(false)}
-        onRequestSubmitted={syncAccountData}
+        onRequestSubmitted={refreshAccountData}
       />
     </div>
   );

@@ -1,23 +1,16 @@
 'use client';
 
-import React, {useEffect, useState} from 'react';
+import React from 'react';
 import Link from 'next/link';
 import {LogIn, User} from 'lucide-react';
-import {getCurrentUser, type UserProfile} from '@/lib/books-data';
+import type {UserProfile} from '@/lib/books-data';
 
 interface SiteHeaderProps {
+  user?: UserProfile | null;
   onOpenRequestModal?: () => void;
 }
 
-export function SiteHeader({onOpenRequestModal}: SiteHeaderProps) {
-  const [user, setUser] = useState<UserProfile | null>(null);
-
-  useEffect(() => {
-    const syncAuth = () => setUser(getCurrentUser());
-    syncAuth();
-    window.addEventListener('3dbook-auth-updated', syncAuth);
-    return () => window.removeEventListener('3dbook-auth-updated', syncAuth);
-  }, []);
+export function SiteHeader({user = null, onOpenRequestModal}: SiteHeaderProps) {
 
   return (
     <header className="relative z-30 flex items-center justify-between gap-8 px-6 lg:px-12 py-4 bg-[#FBF9F5] border-b border-stone-200">

@@ -26,9 +26,14 @@ export async function loadPdfDocumentFromBytes(
   bytes: ArrayBuffer
 ): Promise<PDFDocumentProxy> {
   const pdfjs = await getPdfJs();
-  // Pass a copy of the ArrayBuffer so worker transfer does not detach cached buffer
   const copy = bytes.slice(0);
   const loadingTask = pdfjs.getDocument({data: copy});
+  return await loadingTask.promise;
+}
+
+export async function loadPdfDocumentFromUrl(url: string): Promise<PDFDocumentProxy> {
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({url, withCredentials: true});
   return await loadingTask.promise;
 }
 
