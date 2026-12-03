@@ -391,7 +391,7 @@ export function SiteFooter({onOpenRequestModal}: SiteFooterProps) {
                   03
                 </span>
                 <Link
-                  href="/#categories"
+                  href="/categories"
                   className="hover:text-[#9A6B26] transition-colors"
                 >
                   Categories & Search

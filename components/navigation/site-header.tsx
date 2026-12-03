@@ -40,7 +40,7 @@ export function SiteHeader({user = null, onOpenRequestModal}: SiteHeaderProps) {
           Explore
         </Link>
         <Link
-          href="/#categories"
+          href="/categories"
           className="hover:text-stone-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
         >
           Categories

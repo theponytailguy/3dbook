@@ -2,8 +2,9 @@
 
 import React, {useMemo, useState} from 'react';
 import Link from 'next/link';
-import {Search, BookPlus, X} from 'lucide-react';
+import {Search, BookPlus, X, ArrowRight} from 'lucide-react';
 import type {Book, ReadingProgress, UserProfile} from '@/lib/books-data';
+import {BOOK_CATEGORIES} from '@/lib/book-categories';
 import {BookCard} from '@/components/home/book-card';
 
 interface BookGridProps {
@@ -15,18 +16,15 @@ interface BookGridProps {
   onOpenRequestModal: () => void;
   authPromptBook: Book | null;
   onDismissAuthPrompt: () => void;
+  initialCategory?: Book['category'];
+  showCategoryTabs?: boolean;
+  title?: string;
 }
 
-const CATEGORIES = [
+const CATEGORIES: Array<Book['category'] | 'All'> = [
   'All',
-  'Architecture',
-  'Natural History',
-  'Science',
-  'Typography',
-  'Cartography',
-  'Horology',
-  'Custom Embed',
-] as const;
+  ...BOOK_CATEGORIES.map(({name}) => name),
+];
 
 type SortMode = 'recent' | 'title-asc' | 'pages-desc';
 
@@ -38,9 +36,12 @@ export function BookGrid({
   onOpenRequestModal,
   authPromptBook,
   onDismissAuthPrompt,
+  initialCategory,
+  showCategoryTabs = true,
+  title = 'Published Catalogue',
 }: BookGridProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory ?? 'All');
   const [sortMode, setSortMode] = useState<SortMode>('recent');
 
   const filteredBooks = useMemo(() => {
@@ -86,7 +87,7 @@ export function BookGrid({
               <span>{filteredBooks.length} Published Volumes</span>
             </div>
             <h2 className="mt-2 text-3xl sm:text-4xl font-serif-display font-semibold text-stone-900">
-              Published Catalogue
+              {title}
             </h2>
           </div>
 
@@ -137,33 +138,45 @@ export function BookGrid({
           </div>
         </div>
 
-        {/* Interactive Category Filter Bar (Functional Buttons) */}
-        <div
-          id="categories"
-          className="mt-6 flex items-center gap-1.5 overflow-x-auto pb-2"
-          role="tablist"
-          aria-label="Book categories"
-        >
-          {CATEGORIES.map((cat) => {
-            const active = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#1C1917] text-white shadow-xs'
-                    : 'bg-stone-200/60 text-stone-600 hover:text-stone-900 hover:bg-stone-200'
-                }`}
+        {showCategoryTabs && (
+          <>
+            <div
+              id="categories"
+              className="mt-6 flex items-center gap-1.5 overflow-x-auto pb-2"
+              role="tablist"
+              aria-label="Book categories"
+            >
+              {CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      active
+                        ? 'bg-[#1C1917] text-white shadow-xs'
+                        : 'bg-stone-200/60 text-stone-600 hover:text-stone-900 hover:bg-stone-200'
+                    }`}
+                  >
+                    {cat === 'All' ? 'All Volumes' : cat}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-2 flex justify-end">
+              <Link
+                href="/categories"
+                className="inline-flex items-center gap-2 text-xs font-medium text-stone-600 transition-colors hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A8A]"
               >
-                {cat === 'All' ? 'All Volumes' : cat}
-              </button>
-            );
-          })}
-        </div>
+                Browse dedicated subject pages
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </>
+        )}
 
         {/* Non-intrusive Sign-In Prompt when logged-out visitor clicks Bookmark */}
         {authPromptBook && (
