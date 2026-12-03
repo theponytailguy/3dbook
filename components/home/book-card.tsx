@@ -1,8 +1,7 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
-import {Bookmark, BookOpen, ExternalLink} from 'lucide-react';
+import {ArrowRight, Bookmark, ExternalLink} from 'lucide-react';
 import type {Book} from '@/lib/books-data';
 import {BookCoverArt} from '@/components/home/book-cover-art';
 
@@ -20,69 +19,55 @@ export function BookCard({
   onToggleBookmark,
 }: BookCardProps) {
   return (
-    <article className="group flex flex-col justify-between rounded-xl bg-white border border-stone-200/90 p-4 transition-colors hover:border-stone-400">
-      <div>
-        {/* Book Cover Link preserving 3:4 aspect ratio */}
-        <Link
-          href={`/read/${book.slug}`}
-          className="block overflow-hidden rounded-lg border border-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
-        >
-          <div className="transition-transform duration-200 group-hover:scale-[1.015]">
-            <BookCoverArt book={book} />
-          </div>
-        </Link>
-
-        {/* Unboxed Zero-Pill Metadata Line */}
-        <div className="mt-3.5 flex items-center gap-1.5 text-xs text-stone-500 truncate">
-          <span>{book.category}</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono-tabular">{book.page_count} pp.</span>
-          <span aria-hidden="true">·</span>
-          <span className="truncate">{book.rights_status}</span>
+    <article className="group flex min-w-0 flex-col">
+      <Link
+        href={`/read/${book.slug}`}
+        aria-label={`Open ${book.title}`}
+        className="block overflow-hidden border border-border focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent"
+      >
+        <div className="transition-transform duration-500 group-hover:scale-[1.018]">
+          <BookCoverArt book={book} />
         </div>
+      </Link>
 
-        {/* Title & Author */}
-        <h3 className="mt-1.5 text-lg font-serif-display font-semibold text-stone-900 leading-snug line-clamp-1">
-          <Link
-            href={`/read/${book.slug}`}
-            className="hover:text-[#1E3A8A] transition-colors"
-          >
-            {book.title}
-          </Link>
-        </h3>
-        <p className="mt-0.5 text-xs text-stone-600 truncate">{book.author}</p>
-
-        {/* Optional quiet reading progress or embed indicator */}
-        {readingProgressPage && readingProgressPage > 1 ? (
-          <p className="mt-2 text-xs font-mono-tabular text-[#1E3A8A]">
-            Last read: Page {readingProgressPage} of {book.page_count}
-          </p>
-        ) : book.embed_url ? (
-          <p className="mt-2 text-xs text-stone-500 flex items-center gap-1">
-            <ExternalLink className="w-3 h-3 shrink-0" />
-            <span className="truncate">External 3D Flipbook Embedded</span>
-          </p>
-        ) : (
-          <p className="mt-2 text-xs text-stone-500 line-clamp-2 leading-relaxed">
-            {book.description}
-          </p>
-        )}
+      <div className="mt-4 flex items-center gap-2 truncate text-[10px] font-semibold uppercase tracking-[0.11em] text-foreground/55">
+        <span>{book.category}</span>
+        <span aria-hidden="true" className="text-highlight">/</span>
+        <span className="font-mono-tabular">{book.page_count} pp.</span>
       </div>
 
-      {/* Bottom Action Bar */}
-      <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
+      <h3 className="mt-2 line-clamp-2 font-serif text-2xl font-medium leading-[1.02] tracking-[-0.02em] text-foreground">
+        <Link href={`/read/${book.slug}`} className="transition-colors hover:text-accent">
+          {book.title}
+        </Link>
+      </h3>
+      <p className="mt-1 text-xs text-foreground/65">{book.author}</p>
+
+      {readingProgressPage && readingProgressPage > 1 ? (
+        <p className="mt-3 text-xs text-accent">
+          Last read: page {readingProgressPage} of {book.page_count}
+        </p>
+      ) : book.embed_url ? (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-foreground/60">
+          <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">External 3D edition</span>
+        </p>
+      ) : (
+        <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-foreground/65">
+          {book.description}
+        </p>
+      )}
+
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4">
         <Link
           href={`/read/${book.slug}`}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#1C1917] rounded-lg hover:bg-stone-800 transition-colors whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-accent transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
         >
-          <BookOpen className="w-3.5 h-3.5" />
-          <span>
-            {readingProgressPage && readingProgressPage > 1
-              ? `Resume (p. ${readingProgressPage})`
-              : 'Read Book'}
-          </span>
+          {readingProgressPage && readingProgressPage > 1
+            ? `Continue at page ${readingProgressPage}`
+            : 'Open this volume'}
+          <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
         </Link>
-
         <button
           type="button"
           onClick={() => onToggleBookmark(book)}
@@ -92,14 +77,15 @@ export function BookCard({
               : `Bookmark ${book.title}`
           }
           title={isBookmarked ? 'Saved in library' : 'Save to library'}
-          className={`p-2 rounded-lg border transition-colors cursor-pointer shrink-0 ${
+          className={`shrink-0 p-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
             isBookmarked
-              ? 'bg-stone-900 border-stone-900 text-white'
-              : 'bg-stone-50 border-stone-200 text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+              ? 'text-accent'
+              : 'text-foreground/50 hover:text-accent'
           }`}
         >
           <Bookmark
-            className="w-4 h-4"
+            aria-hidden="true"
+            className="h-4 w-4"
             fill={isBookmarked ? 'currentColor' : 'none'}
           />
         </button>

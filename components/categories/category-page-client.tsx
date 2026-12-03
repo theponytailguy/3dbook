@@ -51,7 +51,7 @@ export function CategoryPageClient({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FBF9F5] text-[#1C1917]">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader user={user} onOpenRequestModal={() => setIsRequestModalOpen(true)} />
       <main className="flex-1">
         <CategoryIntroduction category={category} volumeCount={books.length} />

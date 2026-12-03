@@ -45,14 +45,11 @@ export function HomeClient({books, user, bookmarkedIds: savedIds, progressList}:
     books.find((b) => b.visibility === 'published') || INITIAL_BOOKS[0];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBF9F5] text-[#1C1917]">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader user={user} onOpenRequestModal={() => setIsRequestModalOpen(true)} />
 
       <main className="flex-1">
-        <HeroSection
-          featuredBook={featuredBook}
-          onOpenRequestModal={() => setIsRequestModalOpen(true)}
-        />
+        <HeroSection featuredBook={featuredBook} />
 
         <BookGrid
           books={books}

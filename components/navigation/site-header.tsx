@@ -1,8 +1,6 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
-import {LogIn, User} from 'lucide-react';
 import type {UserProfile} from '@/lib/books-data';
 
 interface SiteHeaderProps {
@@ -11,77 +9,61 @@ interface SiteHeaderProps {
 }
 
 export function SiteHeader({user = null, onOpenRequestModal}: SiteHeaderProps) {
-
   return (
-    <header className="relative z-30 flex items-center justify-between gap-8 px-6 lg:px-12 py-4 bg-[#FBF9F5] border-b border-stone-200">
-      {/* Zone 1: Single text element wordmark */}
-      <Link
-        href="/"
-        className="text-2xl font-serif-display font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A8A]"
-      >
-        3DBook
-      </Link>
+    <header className="relative z-30 border-b border-border bg-background">
+      <div className="mx-auto flex w-full max-w-[1320px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4 sm:px-8 lg:px-12">
+        <Link
+          href="/"
+          aria-label="3DBook reading room home"
+          className="flex shrink-0 items-baseline gap-1 text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+        >
+          <span className="font-serif text-3xl font-medium tracking-[-0.04em]">
+            3D
+          </span>
+          <span className="text-sm font-semibold uppercase tracking-[0.15em]">
+            Book
+          </span>
+        </Link>
 
-      {/* Zone 2: Concise single-line text navigation links */}
-      <nav
-        aria-label="Primary Navigation"
-        className="hidden md:flex items-center gap-7 text-sm font-medium text-stone-600"
-      >
-        <Link
-          href="/#hero"
-          className="hover:text-stone-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+        <nav
+          aria-label="Primary navigation"
+          className="order-3 flex w-full items-center gap-6 border-t border-border pt-3 text-xs font-medium uppercase tracking-[0.1em] text-foreground/70 md:order-none md:w-auto md:border-0 md:pt-0"
         >
-          Home
-        </Link>
-        <Link
-          href="/#catalogue"
-          className="hover:text-stone-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-        >
-          Explore
-        </Link>
-        <Link
-          href="/categories"
-          className="hover:text-stone-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-        >
-          Categories
-        </Link>
-      </nav>
-
-      {/* Zone 3: Actions with standout Log In button */}
-      <div className="flex items-center gap-3 shrink-0">
-        {onOpenRequestModal ? (
-          <button
-            type="button"
-            onClick={onOpenRequestModal}
-            className="px-4 py-2 text-xs font-medium text-stone-800 bg-[#EFECE4] border border-stone-300 rounded-lg hover:bg-stone-200/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
-          >
-            Request a Book
-          </button>
-        ) : (
-          <Link
-            href="/#catalogue"
-            className="px-4 py-2 text-xs font-medium text-stone-800 bg-[#EFECE4] border border-stone-300 rounded-lg hover:bg-stone-200/80 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
-          >
-            Explore Catalogue
+          <Link href="/#hero" className="transition-colors hover:text-accent">
+            Home
           </Link>
-        )}
+          <Link href="/#catalogue" className="transition-colors hover:text-accent">
+            Catalogue
+          </Link>
+          <Link href="/categories" className="transition-colors hover:text-accent">
+            Subjects
+          </Link>
+        </nav>
 
-        <Link
-          href="/account"
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#1E3A8A] rounded-lg hover:bg-[#172554] shadow-sm ring-1 ring-[#1E3A8A]/20 transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
-        >
-          {user ? (
-            <>
-              <User size={14} className="w-3.5 h-3.5 shrink-0" />
-              <span>Account ({user.display_name})</span>
-            </>
+        <div className="flex shrink-0 items-center gap-4">
+          {onOpenRequestModal ? (
+            <button
+              type="button"
+              onClick={onOpenRequestModal}
+              className="hidden border-b border-foreground/30 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent hover:text-accent sm:inline-flex"
+            >
+              Request a book
+            </button>
           ) : (
-            <>
-              <LogIn size={14} className="w-3.5 h-3.5 shrink-0" />
-              <span>Log in</span>
-            </>
+            <Link
+              href="/#catalogue"
+              className="hidden border-b border-foreground/30 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent hover:text-accent sm:inline-flex"
+            >
+              Browse books
+            </Link>
           )}
-        </Link>
+          <Link
+            href="/account"
+            className="inline-flex min-h-10 items-center justify-center border border-accent bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition-colors hover:bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {user ? 'My library' : 'Sign in'}
+          </Link>
+        </div>
       </div>
     </header>
   );

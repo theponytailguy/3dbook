@@ -14,7 +14,7 @@ export default async function CategoriesPage() {
   const {books, user} = await getHomeData();
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FBF9F5] text-[#1C1917]">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <SiteHeader user={user} />
       <main className="flex-1">
         <CategoryDirectory books={books} />

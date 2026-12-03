@@ -167,8 +167,8 @@ export function EmbedUploadModal({
         cover_palette: {
           bg: '#ECE8DF',
           surface: '#DED8CA',
-          ink: '#1C1917',
-          accent: '#1E3A8A',
+          ink: '#242820',
+          accent: '#486456',
           motif: 'embed',
         },
         embed_url: mode === 'embed' ? cleanEmbedUrl : undefined,
@@ -195,15 +195,15 @@ export function EmbedUploadModal({
       aria-modal="true"
       aria-labelledby="embed-modal-title"
     >
-      <div className="w-full max-w-xl rounded-2xl bg-[#FBF9F5] border border-stone-200 p-6 sm:p-8 shadow-2xl text-stone-900 my-8">
-        <div className="flex items-center justify-between border-b border-stone-200 pb-4">
+      <div className="w-full max-w-xl rounded-none bg-background border border-border p-6 sm:p-8 shadow-2xl text-foreground my-8">
+        <div className="flex items-center justify-between border-b border-border pb-4">
           <div>
-            <p className="text-xs font-mono-tabular uppercase tracking-widest text-stone-500">
+            <p className="text-xs font-mono-tabular uppercase tracking-widest text-foreground/60">
               3DBook Publishing Pipeline
             </p>
             <h2
               id="embed-modal-title"
-              className="text-2xl font-serif-display font-semibold text-stone-900 mt-0.5"
+              className="text-2xl font-serif-display font-semibold text-foreground mt-0.5"
             >
               Embed 3D Flipbook or Upload PDF
             </h2>
@@ -212,24 +212,24 @@ export function EmbedUploadModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-lg text-stone-500 hover:text-stone-900 hover:bg-stone-200/60 transition-colors cursor-pointer"
+            className="p-2 rounded-none text-foreground/60 hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Mode Switcher */}
-        <div className="mt-5 grid grid-cols-2 gap-2 p-1 bg-stone-200/70 rounded-xl">
+        <div className="mt-5 grid grid-cols-2 gap-2 p-1 bg-foreground/5 rounded-none">
           <button
             type="button"
             onClick={() => {
               setMode('embed');
               setErrorMsg(null);
             }}
-            className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+            className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-medium rounded-none transition-colors cursor-pointer ${
               mode === 'embed'
-                ? 'bg-white text-stone-900 shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-background text-foreground shadow-xs'
+                : 'text-foreground/70 hover:text-foreground'
             }`}
           >
             <Link2 className="w-4 h-4" />
@@ -241,10 +241,10 @@ export function EmbedUploadModal({
               setMode('pdf');
               setErrorMsg(null);
             }}
-            className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+            className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-medium rounded-none transition-colors cursor-pointer ${
               mode === 'pdf'
-                ? 'bg-white text-stone-900 shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-background text-foreground shadow-xs'
+                : 'text-foreground/70 hover:text-foreground'
             }`}
           >
             <Upload className="w-4 h-4" />
@@ -255,7 +255,7 @@ export function EmbedUploadModal({
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {mode === 'embed' ? (
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-1.5">
+              <label className="block text-xs font-medium text-foreground/80 mb-1.5">
                 3D Flipbook Embed URL or &lt;iframe&gt; Code *
               </label>
               <textarea
@@ -263,26 +263,26 @@ export function EmbedUploadModal({
                 value={embedInput}
                 onChange={(e) => setEmbedInput(e.target.value)}
                 placeholder='Paste your 3D flipbook URL (e.g. https://heyzine.com/flip-book/...) or full <iframe src="..."></iframe> snippet'
-                className="w-full px-3.5 py-2.5 text-xs font-mono bg-white border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:border-[#1E3A8A]"
+                className="w-full px-3.5 py-2.5 text-xs font-sans bg-background border border-border rounded-none text-foreground focus:outline-none focus:border-accent"
               />
-              <p className="mt-1 text-[11px] text-stone-500">
+              <p className="mt-1 text-[11px] text-foreground/60">
                 Supports any hosted 3D flipbook embed URL or iframe snippet. It
                 will open inside the full-screen `/read/[slug]` viewport.
               </p>
             </div>
           ) : (
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-1.5">
+              <label className="block text-xs font-medium text-foreground/80 mb-1.5">
                 Select Permitted PDF Document (.pdf) *
               </label>
-              <label className="flex flex-col items-center justify-center border-2 border-dashed border-stone-300 rounded-xl p-5 bg-white hover:border-[#1E3A8A] transition-colors cursor-pointer">
-                <Upload className="w-6 h-6 text-stone-500 mb-1.5" />
-                <span className="text-xs font-medium text-stone-800">
+              <label className="flex flex-col items-center justify-center border-2 border-dashed border-border rounded-none p-5 bg-background hover:border-accent transition-colors cursor-pointer">
+                <Upload className="w-6 h-6 text-foreground/60 mb-1.5" />
+                <span className="text-xs font-medium text-foreground">
                   {selectedFile
                     ? `${selectedFile.name} (${detectedPages} pages detected)`
                     : 'Click to choose a .pdf file from your device'}
                 </span>
-                <span className="text-[11px] text-stone-500 mt-0.5">
+                <span className="text-[11px] text-foreground/60 mt-0.5">
                   Rendered on-demand via Mozilla PDF.js + Three.js 3D Page-Flip
                 </span>
                 <input
@@ -297,7 +297,7 @@ export function EmbedUploadModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-1">
+              <label className="block text-xs font-medium text-foreground/80 mb-1">
                 Book Title *
               </label>
               <input
@@ -306,12 +306,12 @@ export function EmbedUploadModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Alpine Botanical Folio"
-                className="w-full px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:border-[#1E3A8A]"
+                className="w-full px-3.5 py-2 text-sm bg-background border border-border rounded-none text-foreground focus:outline-none focus:border-accent"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-1">
+              <label className="block text-xs font-medium text-foreground/80 mb-1">
                 Author / Creator
               </label>
               <input
@@ -319,14 +319,14 @@ export function EmbedUploadModal({
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
                 placeholder="e.g. Clara Vance"
-                className="w-full px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:border-[#1E3A8A]"
+                className="w-full px-3.5 py-2 text-sm bg-background border border-border rounded-none text-foreground focus:outline-none focus:border-accent"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-1">
+              <label className="block text-xs font-medium text-foreground/80 mb-1">
                 Category
               </label>
               <select
@@ -334,7 +334,7 @@ export function EmbedUploadModal({
                 onChange={(e) =>
                   setCategory(e.target.value as Book['category'])
                 }
-                className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:border-[#1E3A8A]"
+                className="w-full px-3 py-2 text-sm bg-background border border-border rounded-none text-foreground focus:outline-none focus:border-accent"
               >
                 <option value="Custom Embed">Custom Embed</option>
                 <option value="Architecture">Architecture</option>
@@ -347,7 +347,7 @@ export function EmbedUploadModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-1">
+              <label className="block text-xs font-medium text-foreground/80 mb-1">
                 Rights Verification
               </label>
               <select
@@ -355,7 +355,7 @@ export function EmbedUploadModal({
                 onChange={(e) =>
                   setRightsStatus(e.target.value as RightsStatus)
                 }
-                className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:border-[#1E3A8A]"
+                className="w-full px-3 py-2 text-sm bg-background border border-border rounded-none text-foreground focus:outline-none focus:border-accent"
               >
                 <option value="Original Work">Original Work (Owner)</option>
                 <option value="Public Domain">Public Domain</option>
@@ -368,7 +368,7 @@ export function EmbedUploadModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-stone-700 mb-1">
+            <label className="block text-xs font-medium text-foreground/80 mb-1">
               Short Description
             </label>
             <input
@@ -376,29 +376,29 @@ export function EmbedUploadModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Concise summary for the public catalogue card..."
-              className="w-full px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:border-[#1E3A8A]"
+              className="w-full px-3.5 py-2 text-sm bg-background border border-border rounded-none text-foreground focus:outline-none focus:border-accent"
             />
           </div>
 
           {errorMsg && (
-            <div className="flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">
+            <div className="flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-none px-3.5 py-2.5">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <div className="pt-3 border-t border-stone-200 flex items-center justify-end gap-3">
+          <div className="pt-3 border-t border-border flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-stone-600 hover:text-stone-900 cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-foreground/70 hover:text-foreground cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isProcessing}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-medium text-white bg-[#1C1917] rounded-lg hover:bg-stone-800 disabled:opacity-50 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-medium text-accent-foreground bg-accent rounded-none hover:bg-foreground disabled:opacity-50 transition-colors cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>
