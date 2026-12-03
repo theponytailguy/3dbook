@@ -23,6 +23,8 @@ interface Book3DStageProps {
   explodedFactor?: number;
   /** Triggered when user clicks left or right page in 3D space to turn page */
   onPageTurnRequest?: (direction: 'prev' | 'next') => void;
+  /** Switches to the 2D reader when a WebGL context cannot be created. */
+  onWebGLUnavailable?: () => void;
   className?: string;
 }
 
@@ -109,6 +111,7 @@ export function Book3DStage({
   studioFinish = 'linen',
   explodedFactor = 0,
   onPageTurnRequest,
+  onWebGLUnavailable,
   className = 'w-full h-full',
 }: Book3DStageProps) {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
@@ -121,6 +124,7 @@ export function Book3DStage({
     studioFinish,
     explodedFactor,
     onPageTurnRequest,
+    onWebGLUnavailable,
     prevPage: currentPage,
     flipAnimProgress: 1,
     flipDirection: 1 as 1 | -1,
@@ -144,6 +148,7 @@ export function Book3DStage({
     prev.studioFinish = studioFinish;
     prev.explodedFactor = explodedFactor;
     prev.onPageTurnRequest = onPageTurnRequest;
+    prev.onWebGLUnavailable = onWebGLUnavailable;
   }, [
     book,
     currentPage,
@@ -152,18 +157,21 @@ export function Book3DStage({
     studioFinish,
     explodedFactor,
     onPageTurnRequest,
+    onWebGLUnavailable,
   ]);
 
   useEffect(() => {
     const container = canvasMountRef.current;
     if (!container) return;
 
-    // 1. Software WebGL detection from GPU renderer string (never user-agent)
+    // 1. Detect WebGL support and software rendering without relying on user-agent.
+    let hasWebGLContext = false;
     const isSoftwareGl = (() => {
       try {
         const probeCanvas = document.createElement('canvas');
         const gl = probeCanvas.getContext('webgl2');
         if (!gl) return true;
+        hasWebGLContext = true;
         const ext = gl.getExtension('WEBGL_debug_renderer_info');
         const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
         const gpu = String(gl.getParameter(param));
@@ -174,13 +182,24 @@ export function Book3DStage({
       }
     })();
 
+    if (!hasWebGLContext) {
+      stateRef.current.onWebGLUnavailable?.();
+      return;
+    }
+
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      stateRef.current.onWebGLUnavailable?.();
+      return;
+    }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     // Calibrated exposure so white paper pages never blow out text contrast

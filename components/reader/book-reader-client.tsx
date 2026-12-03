@@ -50,6 +50,11 @@ export function BookReaderClient({
   const [pdfRetryToken, setPdfRetryToken] = useState(0);
 
   const [viewMode, setViewMode] = useState<ReaderViewMode>(book?.embed_url ? 'embed' : '3d');
+  const [webglFallback, setWebglFallback] = useState(false);
+  const handleWebGLUnavailable = useCallback(() => {
+    setWebglFallback(true);
+    setViewMode('2d');
+  }, []);
   const [currentPage, setCurrentPage] = useState(initialCurrentPage);
   // True when user is on a mobile/tablet screen currently held in portrait (height > width),
   // so we automatically rotate the reader into full-screen landscape mode.
@@ -348,6 +353,15 @@ export function BookReaderClient({
         </div>
       )}
 
+      {webglFallback && (
+        <div
+          role="status"
+          className="absolute top-3 right-3 z-20 rounded-xl border border-white/15 bg-[#1C1917]/95 px-3 py-2 text-xs text-stone-200 shadow-lg"
+        >
+          3D unavailable. Using 2D reader.
+        </div>
+      )}
+
       {/* Main Full-Bleed Reading Viewport filling 100% of the landscape stage */}
       <main className="w-full h-full">
         {viewMode === '3d' && (
@@ -359,6 +373,7 @@ export function BookReaderClient({
             studioFinish="linen"
             explodedFactor={0}
             onPageTurnRequest={handleTurnPage}
+            onWebGLUnavailable={handleWebGLUnavailable}
             className="w-full h-full"
           />
         )}
